@@ -1,0 +1,793 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Paws & Preferences: Find Your Favourite Kitty</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+  <style>
+    :root {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: #222;
+      background: #f5f5f8;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background: radial-gradient(circle at top, #ffe6f2, #f5f5f8 45%);
+      min-height: 100vh;
+      display: flex;
+      align-items: stretch;
+      justify-content: center;
+    }
+
+    #app {
+      width: 100%;
+      max-width: 480px;
+      margin: 0 auto;
+      padding: 16px 16px 32px;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .screen {
+      display: none;
+      flex: 1;
+      flex-direction: column;
+    }
+
+    .screen.active {
+      display: flex;
+    }
+
+    .centered {
+      text-align: center;
+      margin-top: auto;
+      margin-bottom: auto;
+    }
+
+    h1 {
+      font-size: 1.8rem;
+      margin-bottom: 0.5rem;
+    }
+
+    p.lead {
+      font-size: 0.95rem;
+      color: #555;
+      max-width: 320px;
+      margin: 0.25rem auto 1.5rem;
+    }
+
+    .primary-button {
+      padding: 0.9rem 1.6rem;
+      border-radius: 999px;
+      border: none;
+      background: linear-gradient(135deg, #ff7eb3, #ff758c);
+      color: #fff;
+      font-weight: 600;
+      font-size: 1rem;
+      cursor: pointer;
+      box-shadow: 0 10px 22px rgba(255, 117, 140, 0.5);
+      transition:
+        transform 0.15s ease,
+        box-shadow 0.15s ease,
+        opacity 0.15s ease;
+    }
+
+    .primary-button:hover {
+      transform: translateY(-2px) scale(1.03);
+      box-shadow: 0 16px 30px rgba(255, 117, 140, 0.65);
+    }
+
+    .primary-button:active {
+      transform: translateY(0) scale(0.96);
+      box-shadow: 0 6px 16px rgba(255, 117, 140, 0.5);
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(255, 255, 255, 0.8);
+      border-radius: 999px;
+      padding: 4px 10px;
+      font-size: 0.75rem;
+      color: #666;
+      margin-bottom: 0.75rem;
+    }
+
+    .badge span {
+      font-size: 1rem;
+    }
+
+    /* Main swipe screen */
+
+    .top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+      font-size: 0.85rem;
+      color: #666;
+    }
+
+    .progress-bar {
+      position: relative;
+      flex: 1;
+      height: 6px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.5);
+      margin-left: 12px;
+      overflow: hidden;
+    }
+
+    .progress-bar-fill {
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      width: 0%;
+      border-radius: 999px;
+      background: linear-gradient(135deg, #ff7eb3, #ff758c);
+      transition: width 0.25s ease;
+    }
+
+    .card-area {
+      position: relative;
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 12px 0;
+    }
+
+    .card {
+      position: absolute;
+      inset: 0;
+      margin: auto;
+      max-width: 360px;
+      max-height: 520px;
+      border-radius: 20px;
+      overflow: hidden;
+      background: #fff;
+      box-shadow: 0 16px 32px rgba(0, 0, 0, 0.18);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transform-origin: center;
+      transition:
+        transform 0.3s ease,
+        box-shadow 0.3s ease,
+        opacity 0.3s ease;
+      touch-action: pan-y;
+    }
+
+    .card img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .card--enter {
+      animation: cardEnter 0.35s ease-out;
+    }
+
+    .card--like {
+      transform: translateX(140%) rotate(16deg);
+      opacity: 0;
+    }
+
+    .card--dislike {
+      transform: translateX(-140%) rotate(-16deg);
+      opacity: 0;
+    }
+
+    @keyframes cardEnter {
+      0% {
+        opacity: 0;
+        transform: translateY(20px) scale(0.95);
+      }
+      100% {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+
+    .label-overlay {
+      position: absolute;
+      bottom: 12px;
+      left: 12px;
+      right: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      color: #fff;
+      text-shadow: 0 2px 6px rgba(0, 0, 0, 0.6);
+      font-size: 0.9rem;
+    }
+
+    .pill {
+      background: rgba(0, 0, 0, 0.35);
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+    }
+
+    .hint {
+      text-align: center;
+      font-size: 0.8rem;
+      color: #777;
+      margin-top: 6px;
+    }
+
+    .actions {
+      display: flex;
+      justify-content: center;
+      gap: 16px;
+      margin-top: 16px;
+    }
+
+    .btn {
+      width: 58px;
+      height: 58px;
+      border-radius: 999px;
+      border: none;
+      background: #ffffff;
+      box-shadow: 0 6px 15px rgba(0, 0, 0, 0.16);
+      font-size: 26px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition:
+        transform 0.15s ease,
+        box-shadow 0.15s ease,
+        background 0.15s ease,
+        opacity 0.15s ease;
+    }
+
+    .btn:hover {
+      transform: translateY(-2px) scale(1.05);
+      box-shadow: 0 10px 20px rgba(0, 0, 0, 0.2);
+    }
+
+    .btn:active {
+      transform: translateY(0) scale(0.95);
+      box-shadow: 0 4px 8px rgba(0, 0, 0, 0.12);
+    }
+
+    .btn--pulse {
+      animation: btnPulse 0.25s ease-out;
+    }
+
+    @keyframes btnPulse {
+      0% {
+        transform: scale(1);
+      }
+      50% {
+        transform: scale(1.15);
+      }
+      100% {
+        transform: scale(1);
+      }
+    }
+
+    .action-like {
+      color: #e63946;
+    }
+
+    .action-dislike {
+      color: #555;
+    }
+
+    .action-undo {
+      color: #555;
+      font-size: 22px;
+    }
+
+    /* Summary screen */
+
+    .summary-header {
+      text-align: center;
+      margin-bottom: 16px;
+    }
+
+    .summary-header h2 {
+      font-size: 1.4rem;
+      margin-bottom: 4px;
+    }
+
+    .summary-header p {
+      font-size: 0.9rem;
+      color: #666;
+    }
+
+    .summary-insight {
+      font-size: 0.9rem;
+      color: #444;
+      margin-top: 6px;
+    }
+
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin-top: 12px;
+      margin-bottom: 18px;
+    }
+
+    .summary-item {
+      border-radius: 14px;
+      overflow: hidden;
+      background: #fff;
+      box-shadow: 0 8px 18px rgba(0, 0, 0, 0.12);
+    }
+
+    .summary-item img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .summary-empty {
+      text-align: center;
+      font-size: 0.9rem;
+      color: #777;
+      margin-top: 20px;
+    }
+
+    .footer-note {
+      text-align: center;
+      font-size: 0.8rem;
+      color: #888;
+      margin-top: auto;
+      padding-top: 12px;
+    }
+
+    @keyframes spin {
+      to {
+        transform: rotate(360deg);
+      }
+    }
+
+    @media (max-height: 640px) {
+      .card {
+        max-height: 420px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <!-- Intro screen -->
+    <section id="screen-intro" class="screen active">
+      <div class="centered">
+        <div class="badge">
+          <span>🐾</span> Swipe, tap, and discover your cat type
+        </div>
+        <h1>Paws & Preferences</h1>
+        <p class="lead">
+          Swipe right to like and left to skip.
+          Find the kitties that match your heart.
+        </p>
+        <button id="start-button" class="primary-button">Start swiping</button>
+      </div>
+      <div class="footer-note">
+        Pictures powered by Cataas 🐱
+      </div>
+    </section>
+
+    <!-- Main swipe screen -->
+    <section id="screen-main" class="screen">
+      <div class="top-bar">
+        <span id="counter-text">Cat 1 of 0</span>
+        <div class="progress-bar">
+          <div id="progress-fill" class="progress-bar-fill"></div>
+        </div>
+      </div>
+
+      <div class="card-area">
+        <div id="card" class="card card--enter">
+          <img id="card-image" src="" alt="Cute cat" />
+          <div class="label-overlay">
+            <div class="pill" id="card-label">Curious kitty</div>
+            <div class="pill" id="card-index-label">1 / 0</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="hint">
+        Swipe left to skip, right to like.
+        Use buttons or arrow keys.
+      </div>
+
+      <div class="actions">
+        <button
+          id="dislike-button"
+          class="btn action-dislike"
+          aria-label="Dislike this cat"
+        >
+          ✖
+        </button>
+        <button
+          id="undo-button"
+          class="btn action-undo"
+          aria-label="Undo last swipe"
+        >
+          ⟲
+        </button>
+        <button
+          id="like-button"
+          class="btn action-like"
+          aria-label="Like this cat"
+        >
+          ❤
+        </button>
+      </div>
+
+      <div class="footer-note">
+        Your choices stay on this device.
+        Last session is saved locally.
+      </div>
+    </section>
+
+    <!-- Summary screen -->
+    <section id="screen-summary" class="screen">
+      <div class="summary-header">
+        <h2 id="summary-title">Nice picks!</h2>
+        <p id="summary-subtitle">You liked 0 out of 0 kitties.</p>
+        <p id="summary-insight" class="summary-insight"></p>
+      </div>
+
+      <div id="summary-grid" class="summary-grid"></div>
+        <button id="restart-button" class="primary-button">
+          Swipe again
+        </button>
+      </div>
+      <div class="footer-note">
+        Refresh to get different cats or tap swipe again.
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const TOTAL_CATS = 12;
+    const STORAGE_KEY = "pawsPreferencesSession";
+
+    const screens = {
+      intro: document.getElementById("screen-intro"),
+      main: document.getElementById("screen-main"),
+      summary: document.getElementById("screen-summary"),
+    };
+
+    const startButton = document.getElementById("start-button");
+    const restartButton = document.getElementById("restart-button");
+
+    const cardEl = document.getElementById("card");
+    const cardImageEl = document.getElementById("card-image");
+    const cardLabelEl = document.getElementById("card-label");
+    const cardIndexLabelEl = document.getElementById("card-index-label");
+
+    const counterTextEl = document.getElementById("counter-text");
+    const progressFillEl = document.getElementById("progress-fill");
+
+    const likeButton = document.getElementById("like-button");
+    const dislikeButton = document.getElementById("dislike-button");
+    const undoButton = document.getElementById("undo-button");
+
+    const summaryTitleEl = document.getElementById("summary-title");
+    const summarySubtitleEl = document.getElementById("summary-subtitle");
+    const summaryInsightEl = document.getElementById("summary-insight");
+    const summaryGridEl = document.getElementById("summary-grid");
+    const summaryEmptyEl = document.getElementById("summary-empty");
+
+    let cats = [];
+    let currentIndex = 0;
+    let likedCats = [];
+    let historyStack = [];
+
+    // Swipe tracking
+    let dragStartX = 0;
+    let dragging = false;
+    let currentTranslateX = 0;
+
+    function showScreen(name) {
+      Object.values(screens).forEach((el) => el.classList.remove("active"));
+      screens[name].classList.add("active");
+    }
+
+    function generateCats() {
+      const list = [];
+      for (let i = 0; i < TOTAL_CATS; i++) {
+        const url =
+          "https://cataas.com/cat?width=500&height=600&random=" +
+          Date.now() +
+          "_" +
+          i;
+        list.push({ id: i + 1, url });
+      }
+      cats = list;
+    }
+
+    function randomLabelForIndex(index) {
+      const labels = [
+        "Curious kitty",
+        "Sleepy fluff",
+        "Playful paws",
+        "Secret hunter",
+        "Whisker watcher",
+        "Zoomies expert",
+        "Couch guardian",
+        "Sunbeam lover",
+      ];
+      return labels[index % labels.length];
+    }
+
+    function updateProgressUI() {
+      const total = cats.length;
+      const idx = Math.min(currentIndex + 1, total);
+      counterTextEl.textContent = "Cat " + idx + " of " + total;
+      cardIndexLabelEl.textContent = idx + " / " + total;
+      const progress = total ? ((idx - 1) / total) * 100 : 0;
+      progressFillEl.style.width = progress + "%";
+    }
+
+    function renderCurrentCard() {
+      if (currentIndex >= cats.length) {
+        showSummary();
+        return;
+      }
+
+      const cat = cats[currentIndex];
+      cardImageEl.src = cat.url;
+      cardImageEl.alt = "Cat " + (currentIndex + 1);
+      cardLabelEl.textContent = randomLabelForIndex(currentIndex);
+
+      cardEl.style.transform = "";
+      cardEl.style.opacity = "1";
+      cardEl.classList.remove("card--like", "card--dislike", "card--enter");
+      void cardEl.offsetWidth;
+      cardEl.classList.add("card--enter");
+
+      updateProgressUI();
+    }
+
+    function pulseButton(buttonEl) {
+      buttonEl.classList.remove("btn--pulse");
+      void buttonEl.offsetWidth;
+      buttonEl.classList.add("btn--pulse");
+      buttonEl.addEventListener(
+        "animationend",
+        () => buttonEl.classList.remove("btn--pulse"),
+        { once: true }
+      );
+    }
+
+    function handleDecision(liked) {
+      const cat = cats[currentIndex];
+
+      historyStack.push({
+        index: currentIndex,
+        liked,
+      });
+
+      if (liked) {
+        likedCats.push(cat);
+        cardEl.classList.add("card--like");
+        pulseButton(likeButton);
+      } else {
+        cardEl.classList.add("card--dislike");
+        pulseButton(dislikeButton);
+      }
+
+      cardEl.addEventListener(
+        "transitionend",
+        () => {
+          currentIndex += 1;
+          if (currentIndex < cats.length) {
+            renderCurrentCard();
+          } else {
+            showSummary();
+            saveSession();
+          }
+        },
+        { once: true }
+      );
+    }
+
+    function undoLastSwipe() {
+      if (historyStack.length === 0) return;
+      const last = historyStack.pop();
+
+      if (currentIndex >= cats.length) {
+        currentIndex = cats.length - 1;
+        showScreen("main");
+      }
+
+      if (last.liked) {
+        likedCats.pop();
+      }
+
+      currentIndex = last.index;
+      renderCurrentCard();
+      pulseButton(undoButton);
+    }
+
+    function computePreferenceInsight() {
+      if (likedCats.length === 0) {
+        return "You are still exploring your cat style.";
+      }
+
+      const playfulCount = likedCats.filter((cat) => cat.id % 2 === 0).length;
+      const calmCount = likedCats.length - playfulCount;
+
+      if (playfulCount > calmCount) {
+        return "You seem to like playful and energetic looking kitties.";
+      }
+      if (calmCount > playfulCount) {
+        return "You seem to prefer calm and relaxed looking cats.";
+      }
+      return "You have a balanced taste for both playful and chill cats.";
+    }
+
+    function renderSummaryGrid() {
+      summaryGridEl.innerHTML = "";
+      likedCats.forEach((cat) => {
+        const div = document.createElement("div");
+        div.className = "summary-item";
+        const img = document.createElement("img");
+        img.src = cat.url;
+        img.alt = "Liked cat";
+        div.appendChild(img);
+        summaryGridEl.appendChild(div);
+      });
+    }
+
+    function showSummary() {
+      showScreen("summary");
+      const total = cats.length;
+      const likedCount = likedCats.length;
+
+      if (likedCount === 0) {
+        summaryTitleEl.textContent = "No cats liked this time";
+        summarySubtitleEl.textContent =
+          "You liked 0 out of " + total + " kitties.";
+        summaryInsightEl.textContent = "";
+        summaryEmptyEl.style.display = "block";
+        summaryGridEl.innerHTML = "";
+      } else {
+        summaryTitleEl.textContent = "Nice picks!";
+        summarySubtitleEl.textContent =
+          "You liked " + likedCount + " out of " + total + " kitties.";
+        summaryInsightEl.textContent = computePreferenceInsight();
+        summaryEmptyEl.style.display = "none";
+        renderSummaryGrid();
+      }
+    }
+
+    function saveSession() {
+      const data = {
+        likedCats,
+        total: cats.length,
+        time: Date.now(),
+      };
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+      } catch (e) {
+        // Ignore storage errors
+      }
+    }
+
+    function attachSwipeHandlers() {
+      cardEl.addEventListener("pointerdown", onPointerDown);
+      cardEl.addEventListener("pointermove", onPointerMove);
+      cardEl.addEventListener("pointerup", onPointerUp);
+      cardEl.addEventListener("pointercancel", onPointerUp);
+
+      cardEl.addEventListener("touchstart", onPointerDown, { passive: true });
+      cardEl.addEventListener("touchmove", onPointerMove, { passive: true });
+      cardEl.addEventListener("touchend", onPointerUp);
+    }
+
+    function onPointerDown(event) {
+      dragging = true;
+      dragStartX =
+        event.type === "touchstart"
+          ? event.touches[0].clientX
+          : event.clientX;
+      currentTranslateX = 0;
+      cardEl.setPointerCapture?.(event.pointerId);
+    }
+
+    function onPointerMove(event) {
+      if (!dragging) return;
+      const clientX =
+        event.type === "touchmove"
+          ? event.touches[0].clientX
+          : event.clientX;
+      const deltaX = clientX - dragStartX;
+      currentTranslateX = deltaX;
+
+      const rotation = deltaX * 0.04;
+      cardEl.style.transform =
+        "translateX(" + deltaX + "px) rotate(" + rotation + "deg)";
+    }
+
+    function onPointerUp() {
+      if (!dragging) return;
+      dragging = false;
+
+      const threshold = 80;
+      if (currentTranslateX > threshold) {
+        handleDecision(true);
+      } else if (currentTranslateX < -threshold) {
+        handleDecision(false);
+      } else {
+        cardEl.style.transform = "";
+      }
+    }
+
+    function attachButtonHandlers() {
+      likeButton.addEventListener("click", () => {
+        if (currentIndex < cats.length) {
+          handleDecision(true);
+        }
+      });
+
+      dislikeButton.addEventListener("click", () => {
+        if (currentIndex < cats.length) {
+          handleDecision(false);
+        }
+      });
+
+      undoButton.addEventListener("click", () => {
+        undoLastSwipe();
+      });
+
+      startButton.addEventListener("click", () => {
+        startNewSession();
+      });
+
+      restartButton.addEventListener("click", () => {
+        startNewSession();
+      });
+
+      document.addEventListener("keydown", (e) => {
+        if (!screens.main.classList.contains("active")) return;
+        if (currentIndex >= cats.length) return;
+
+        if (e.key === "ArrowRight") {
+          handleDecision(true);
+        } else if (e.key === "ArrowLeft") {
+          handleDecision(false);
+        } else if (e.key === "z" || e.key === "Z" || e.key === "Backspace") {
+          undoLastSwipe();
+        }
+      });
+    }
+
+    function startNewSession() {
+      likedCats = [];
+      historyStack = [];
+      currentIndex = 0;
+      generateCats();
+      showScreen("main");
+      renderCurrentCard();
+    }
+
+    function initApp() {
+      attachSwipeHandlers();
+      attachButtonHandlers();
+    }
+
+    initApp();
+  </script>
+</body>
+</html>
