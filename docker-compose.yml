@@ -1,0 +1,48 @@
+version: '3.9'
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: insighthub
+      POSTGRES_USER: insighthub
+      POSTGRES_PASSWORD: insighthub
+    ports:
+      - "5432:5432"
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+
+  python-analytics:
+    build: ./python-analytics
+    ports:
+      - "8001:8001"
+    volumes:
+      - ./storage:/app/storage
+
+  ruby-reports:
+    build: ./ruby-reports
+    ports:
+      - "4567:4567"
+    volumes:
+      - ./storage:/app/storage
+
+  java-api:
+    build: ./java-api
+    ports:
+      - "8080:8080"
+    depends_on:
+      - postgres
+      - python-analytics
+      - ruby-reports
+    environment:
+      DB_URL: jdbc:postgresql://postgres:5432/insighthub
+      DB_USER: insighthub
+      DB_PASSWORD: insighthub
+      JWT_SECRET: super-secret-demo-key
+      ANALYTICS_URL: http://python-analytics:8001
+      REPORTING_URL: http://ruby-reports:4567
+      STORAGE_PATH: /app/storage
+    volumes:
+      - ./storage:/app/storage
+
+volumes:
+  pg_data:
