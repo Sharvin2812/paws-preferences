@@ -1,0 +1,6 @@
+order_id,sku,product_name,quantity,unit_price,category,cost
+1001,SKU-A,Wireless Mouse,2,30,Accessories,14
+1002,SKU-B,Keyboard,1,80,Accessories,35
+1003,SKU-A,Wireless Mouse,1,45.2,Accessories,14
+1004,SKU-C,Gaming Chair,1,210,Furniture,130
+1006,SKU-D,USB Hub,3,33,Accessories,12

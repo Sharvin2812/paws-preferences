@@ -1,0 +1,8 @@
+.DS_Store
+.env
+storage/datasets/*
+storage/reports/*
+!storage/datasets/.gitkeep
+!storage/reports/.gitkeep
+**/target/
+**/__pycache__/

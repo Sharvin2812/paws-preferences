@@ -1,0 +1,7 @@
+order_id,order_date,customer_id,total_amount,status,channel,region,payment_method
+1001,2026-01-01,C001,120.50,paid,Website,US,card
+1002,2026-01-01,C002,80.00,paid,Shopify,US,paypal
+1003,2026-01-02,C001,45.20,paid,Website,US,card
+1004,2026-01-03,C003,210.00,refunded,Shopee,PH,ewallet
+1005,2026-01-03,C004,18.00,cancelled,Lazada,TH,cod
+1006,2026-01-04,C002,99.00,paid,Website,US,card

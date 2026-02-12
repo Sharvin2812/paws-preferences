@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="UTF-8" />
+    <title><%= title %></title>
+    <style>
+      body { font-family: Arial, sans-serif; margin: 24px; color: #222; }
+      .grid { display: grid; grid-template-columns: repeat(3, minmax(150px,1fr)); gap: 12px; }
+      .card { padding: 12px; background: #f5f7fb; border-radius: 10px; }
+      table { width: 100%; border-collapse: collapse; margin-top: 12px; margin-bottom: 18px; }
+      th, td { border: 1px solid #ddd; padding: 8px; text-align: left; }
+      th { background: #fafafa; }
+      h1, h2 { margin-bottom: 6px; margin-top: 14px; }
+      .muted { color: #666; }
+    </style>
+  </head>
+  <body>
+    <h1><%= title %></h1>
+    <p class="muted">Generated at <%= Time.now.utc %> UTC</p>
+
+    <h2>KPI Snapshot</h2>
+    <div class="grid">
+      <% data.fetch('kpis', {}).each do |key, value| %>
+        <div class="card"><strong><%= key %></strong><br/><%= value %></div>
+      <% end %>
+    </div>
+
+    <h2>Daily Revenue</h2>
+    <table>
+      <tr><th>Date</th><th>Revenue</th><th>Orders</th></tr>
+      <% rev = data.dig('time_series', 'daily_revenue') || [] %>
+      <% ord = (data.dig('time_series', 'daily_orders') || []).map { |x| [x['date'], x['value']] }.to_h %>
+      <% rev.each do |row| %>
+        <tr>
+          <td><%= row['date'] %></td>
+          <td><%= row['value'] %></td>
+          <td><%= ord[row['date']] || 0 %></td>
+        </tr>
+      <% end %>
+    </table>
+
+    <h2>Channel Performance</h2>
+    <table>
+      <tr><th>Channel</th><th>Revenue</th><th>Orders</th></tr>
+      <% (data['channel_performance'] || []).each do |row| %>
+        <tr><td><%= row['channel'] %></td><td><%= row['revenue'] %></td><td><%= row['orders'] %></td></tr>
+      <% end %>
+    </table>
+
+    <h2>Top Products</h2>
+    <table>
+      <tr><th>Product</th><th>Revenue</th><th>Units</th></tr>
+      <% (data['top_products'] || []).each do |row| %>
+        <tr><td><%= row['product'] %></td><td><%= row['revenue'] %></td><td><%= row['units'] %></td></tr>
+      <% end %>
+    </table>
+
+    <h2>Category Performance</h2>
+    <table>
+      <tr><th>Category</th><th>Revenue</th><th>Units</th></tr>
+      <% (data['category_performance'] || []).each do |row| %>
+        <tr><td><%= row['category'] %></td><td><%= row['revenue'] %></td><td><%= row['units'] %></td></tr>
+      <% end %>
+    </table>
+
+    <% if data['margin_summary'] && !data['margin_summary'].empty? %>
+      <h2>Margin Summary</h2>
+      <div class="grid">
+        <% data['margin_summary'].each do |key, value| %>
+          <div class="card"><strong><%= key %></strong><br/><%= value %></div>
+        <% end %>
+      </div>
+    <% end %>
+
+    <h2>Anomalies</h2>
+    <ul>
+      <% (data['anomalies'] || []).each do |a| %>
+        <li><strong><%= a['date'] %></strong> - <%= a['type'] %> (severity: <%= a['severity'] %>) - <%= a['note'] %></li>
+      <% end %>
+    </ul>
+  </body>
+</html>
